@@ -1,0 +1,31 @@
+.multiclock-label {
+    padding: 0 6px;
+    font-feature-settings: "tnum";
+}
+
+.multiclock-section-header {
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.6);
+    padding-top: 4px;
+}
+
+.multiclock-menu-row {
+    spacing: 16px;
+    padding: 4px 0;
+}
+
+.multiclock-menu-zone {
+    font-weight: bold;
+    font-feature-settings: "tnum";
+}
+
+.multiclock-menu-subtitle {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.multiclock-menu-meta {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.55);
+    font-feature-settings: "tnum";
+}

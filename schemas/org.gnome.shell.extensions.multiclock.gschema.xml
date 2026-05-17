@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.multiclock.format">
+    <value nick="24h" value="0"/>
+    <value nick="12h" value="1"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.multiclock.position">
+    <value nick="center-right" value="0"/>
+    <value nick="center-left" value="1"/>
+    <value nick="left" value="2"/>
+    <value nick="right" value="3"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.multiclock"
+          path="/org/gnome/shell/extensions/multiclock/">
+
+    <key name="pinned" type="as">
+      <default>[]</default>
+      <summary>Pinned zone codes</summary>
+      <description>IATA city codes always shown in the top bar, in display order.</description>
+    </key>
+
+    <key name="watchlist" type="as">
+      <default>[]</default>
+      <summary>Watchlist zone codes</summary>
+      <description>Additional zones shown only in the dropdown, in display order.</description>
+    </key>
+
+    <key name="labels" type="a{ss}">
+      <default>{}</default>
+      <summary>Custom label overrides</summary>
+      <description>Map of IATA code to user-chosen display label (e.g. NYC → HOME or 🇺🇸).</description>
+    </key>
+
+    <key name="tz-overrides" type="a{ss}">
+      <default>{}</default>
+      <summary>Timezone overrides</summary>
+      <description>Map of IATA code to IANA timezone. Used for codes not in the built-in table, or to remap.</description>
+    </key>
+
+    <key name="format" enum="org.gnome.shell.extensions.multiclock.format">
+      <default>"24h"</default>
+      <summary>Time format</summary>
+      <description>24-hour (14:32) or compact 12-hour (2:32p).</description>
+    </key>
+
+    <key name="separator" type="s">
+      <default>' · '</default>
+      <summary>Separator between top-bar zones</summary>
+    </key>
+
+    <key name="show-local-zone" type="b">
+      <default>false</default>
+      <summary>Also show local zone in top bar</summary>
+      <description>GNOME's own clock already shows local time; enable this only to duplicate it next to the other zones.</description>
+    </key>
+
+    <key name="position" enum="org.gnome.shell.extensions.multiclock.position">
+      <default>"center-right"</default>
+      <summary>Where to place the indicator in the top bar</summary>
+      <description>center-right: next to GNOME's clock (default). center-left: before GNOME's clock. left/right: edges of the panel.</description>
+    </key>
+
+  </schema>
+</schemalist>

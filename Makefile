@@ -1,0 +1,57 @@
+UUID := multiclock@heerink.com
+EXT_DIR := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+SRC := metadata.json extension.js prefs.js iata.js stylesheet.css
+PACK := $(UUID).shell-extension.zip
+
+.PHONY: schemas install link uninstall enable disable prefs reload help
+
+help:
+	@echo "Targets:"
+	@echo "  make link       - compile schemas, symlink this dir into the extensions folder (dev)"
+	@echo "  make install    - compile schemas, copy files (no symlink)"
+	@echo "  make uninstall  - remove the installed copy/symlink"
+	@echo "  make enable     - enable the extension"
+	@echo "  make disable    - disable the extension"
+	@echo "  make prefs      - open the preferences window"
+	@echo "  make schemas    - compile the GSettings schema only"
+
+schemas:
+	glib-compile-schemas schemas/
+
+install: schemas
+	mkdir -p "$(EXT_DIR)/schemas"
+	cp $(SRC) "$(EXT_DIR)/"
+	cp schemas/*.xml schemas/gschemas.compiled "$(EXT_DIR)/schemas/"
+
+link: schemas
+	mkdir -p "$(HOME)/.local/share/gnome-shell/extensions"
+	@if [ -e "$(EXT_DIR)" ] && [ ! -L "$(EXT_DIR)" ]; then \
+	  echo "Refusing to overwrite non-symlink $(EXT_DIR). Run 'make uninstall' first."; \
+	  exit 1; \
+	fi
+	ln -snf "$(CURDIR)" "$(EXT_DIR)"
+
+uninstall:
+	rm -rf "$(EXT_DIR)"
+
+enable:
+	gnome-extensions enable $(UUID)
+
+disable:
+	gnome-extensions disable $(UUID)
+
+prefs:
+	gnome-extensions prefs $(UUID)
+
+reload: install
+	@echo "On X11: Alt+F2, r, Enter. On Wayland: log out/in or use a nested shell:"
+	@echo "  dbus-run-session -- gnome-shell --devkit"
+
+pack: schemas
+	rm -f $(PACK)
+	gnome-extensions pack . \
+	  --extra-source=iata.js \
+	  --podir=po \
+	  --force 2>/dev/null || \
+	zip -r $(PACK) $(SRC) schemas
+	@echo "Built $(PACK) — upload at https://extensions.gnome.org/upload/"
