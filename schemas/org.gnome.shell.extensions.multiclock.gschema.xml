@@ -12,6 +12,19 @@
     <value nick="right" value="3"/>
   </enum>
 
+  <enum id="org.gnome.shell.extensions.multiclock.display-mode">
+    <value nick="text" value="0"/>
+    <value nick="analog" value="1"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.multiclock.stocks-position">
+    <value nick="right" value="0"/>
+    <value nick="center-right" value="1"/>
+    <value nick="center-left" value="2"/>
+    <value nick="left" value="3"/>
+    <value nick="hidden" value="4"/>
+  </enum>
+
   <schema id="org.gnome.shell.extensions.multiclock"
           path="/org/gnome/shell/extensions/multiclock/">
 
@@ -54,6 +67,48 @@
       <default>false</default>
       <summary>Also show local zone in top bar</summary>
       <description>GNOME's own clock already shows local time; enable this only to duplicate it next to the other zones.</description>
+    </key>
+
+    <key name="display-mode" enum="org.gnome.shell.extensions.multiclock.display-mode">
+      <default>"text"</default>
+      <summary>Top-bar display mode</summary>
+      <description>text: "AMS 14:32" per zone. analog: IATA label + small station-style clock per zone (no seconds). Hover for a larger face with sweeping red second hand.</description>
+    </key>
+
+    <key name="tickers" type="as">
+      <default>[]</default>
+      <summary>Pinned tickers</summary>
+      <description>Yahoo Finance symbols always visible in the top-bar Stocks indicator, in display order.</description>
+    </key>
+
+    <key name="tickers-watchlist" type="as">
+      <default>[]</default>
+      <summary>Watchlist tickers</summary>
+      <description>Yahoo Finance symbols shown only in the Stocks dropdown menu.</description>
+    </key>
+
+    <key name="ticker-labels" type="a{ss}">
+      <default>{}</default>
+      <summary>Custom ticker label overrides</summary>
+      <description>Map of Yahoo symbol to user-chosen display label (e.g. EURUSD=X → USD).</description>
+    </key>
+
+    <key name="stocks-colored" type="b">
+      <default>true</default>
+      <summary>Colorize prices by direction</summary>
+      <description>true: green for positive change, red for negative. false: use default text color.</description>
+    </key>
+
+    <key name="stocks-refresh-minutes" type="i">
+      <default>5</default>
+      <range min="1" max="120"/>
+      <summary>Stocks refresh interval (minutes)</summary>
+    </key>
+
+    <key name="stocks-position" enum="org.gnome.shell.extensions.multiclock.stocks-position">
+      <default>"right"</default>
+      <summary>Where to place the Stocks indicator in the top bar</summary>
+      <description>hidden: do not show the Stocks indicator at all.</description>
     </key>
 
     <key name="position" enum="org.gnome.shell.extensions.multiclock.position">

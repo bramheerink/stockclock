@@ -1,6 +1,6 @@
-UUID := multiclock@heerink.com
+UUID := stockclock@gnome-shell-extension
 EXT_DIR := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
-SRC := metadata.json extension.js prefs.js iata.js stylesheet.css
+SRC := metadata.json extension.js prefs.js iata.js clock.js stocks.js tickers.js stylesheet.css
 PACK := $(UUID).shell-extension.zip
 
 .PHONY: schemas install link uninstall enable disable prefs reload help
@@ -51,7 +51,6 @@ pack: schemas
 	rm -f $(PACK)
 	gnome-extensions pack . \
 	  --extra-source=iata.js \
-	  --podir=po \
 	  --force 2>/dev/null || \
-	zip -r $(PACK) $(SRC) schemas
+	zip -r $(PACK) $(SRC) schemas/*.xml
 	@echo "Built $(PACK) — upload at https://extensions.gnome.org/upload/"

@@ -1,10 +1,11 @@
 {
-  "uuid": "multiclock@heerink.com",
-  "name": "Multiclock",
-  "description": "Show times in multiple cities in the GNOME top bar, with a watchlist of additional zones available in a dropdown. Uses IATA city codes.",
+  "uuid": "stockclock@gnome-shell-extension",
+  "name": "StockClock",
+  "description": "Show world clocks (via IATA city codes) and stock tickers in the GNOME top bar, with a watchlist of additional zones available in a dropdown.",
   "shell-version": ["50"],
-  "url": "https://github.com/bramheerink/multiclock",
-  "version": 1,
-  "version-name": "1.0-beta",
+  "url": "https://github.com/bramheerink/stockclock",
+  "version": 2,
+  "version-name": "1.0",
+  "donations": {},
   "settings-schema": "org.gnome.shell.extensions.multiclock"
 }
