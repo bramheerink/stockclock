@@ -12,13 +12,13 @@ import Gio from 'gi://Gio';
 
 import { lookupTimezone, lookupCity } from './iata.js';
 import { StationClock, FancyAnalogClock } from './clock.js';
-import { fetchTicker, formatPrice, Sparkline } from './stocks.js';
+import { fetchTicker, formatPrice, MiniChart } from './stocks.js';
 import { lookupTicker, yahooUrl } from './tickers.js';
 
 const SMALL_CLOCK_SIZE = 22;
 const HOVER_CLOCK_SIZE = 160;
-const SPARKLINE_W = 96;
-const SPARKLINE_H = 26;
+const CHART_W = 200;
+const CHART_H = 44;
 
 function resolveZone(code, settings) {
     const upper = code.toUpperCase();
@@ -443,37 +443,84 @@ class StocksIndicator extends PanelMenu.Button {
             ...this._settings.get_strv('tickers-watchlist'),
         ];
         const seen = new Set();
+        const days = this._settings.get_int('chart-days') || 5;
+        let updated = false;
         for (const sym of all) {
             if (seen.has(sym)) continue;
             seen.add(sym);
             try {
-                const data = await fetchTicker(sym);
+                const data = await fetchTicker(sym, days);
                 this._cache.set(sym, data);
                 if (this._priceLabels.has(sym)) this._applyCell(sym, data);
-                if (this.menu.isOpen) this._rebuildMenu();
+                updated = true;
             } catch {
                 // Silent fail — keep last known value if any.
             }
         }
+        // Rebuild once at the end: rebuilding per ticker tears down and
+        // recreates every row mid-hover, which flickers and drops the
+        // pointer grab on whichever row the cursor is over.
+        if (updated && this.menu.isOpen) this._rebuildMenu();
     }
 
     _rebuildMenu() {
         this.menu.removeAll();
         const pinned = this._settings.get_strv('tickers');
         const watch = this._settings.get_strv('tickers-watchlist');
+        const seen = new Set();
+        const all = [];
+        for (const list of [pinned, watch]) {
+            for (const s of list) {
+                if (seen.has(s)) continue;
+                seen.add(s);
+                all.push(s);
+            }
+        }
 
-        if (!pinned.length && !watch.length) {
+        if (!all.length) {
             this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
                 'No tickers — add some in Settings', { reactive: false }));
             return;
         }
 
-        if (pinned.length) this._addTickerSection(null, pinned);
-        if (watch.length) {
-            if (pinned.length)
-                this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-            this._addTickerSection('Watchlist', watch);
+        const order = ['index', 'fx', 'crypto', 'commodity', 'stock'];
+        const titles = {
+            index: 'Indexes',
+            fx: 'Currencies',
+            crypto: 'Crypto',
+            commodity: 'Commodities',
+            stock: 'Stocks',
+        };
+        const groups = new Map();
+        for (const sym of all) {
+            const meta = lookupTicker(sym);
+            const cat = meta?.category || 'stock';
+            if (!groups.has(cat)) groups.set(cat, []);
+            groups.get(cat).push(sym);
         }
+
+        let first = true;
+        for (const cat of order) {
+            const syms = groups.get(cat);
+            if (!syms || !syms.length) continue;
+            if (!first)
+                this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            this._addTickerSection(titles[cat], syms);
+            first = false;
+        }
+    }
+
+    _chartCaption(data) {
+        if (!data.times || data.times.length < 2 || !data.closes) return '';
+        const start = new Date(data.times[0] * 1000);
+        const end = new Date(data.times.at(-1) * 1000);
+        let min = Infinity, max = -Infinity;
+        for (const c of data.closes) {
+            if (c < min) min = c;
+            if (c > max) max = c;
+        }
+        const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return `${fmt(start)} → ${fmt(end)}  ·  ${formatPrice(min)}–${formatPrice(max)}`;
     }
 
     _addTickerSection(title, syms) {
@@ -497,7 +544,9 @@ class StocksIndicator extends PanelMenu.Button {
 
             const catalog = lookupTicker(sym);
             const displayName = catalog ? catalog.name : sym;
-            const topText = `${this._displayLabel(sym)}  ${displayName !== this._displayLabel(sym) ? '— ' + displayName : ''}`.trim();
+            const code = this._displayLabel(sym);
+            const topText = displayName && displayName !== code
+                ? `${code}  —  ${displayName}` : code;
             left.add_child(new St.Label({
                 text: topText,
                 style_class: 'multiclock-menu-zone',
@@ -524,11 +573,32 @@ class StocksIndicator extends PanelMenu.Button {
             }
             row.add_child(left);
 
-            if (data && data.closes.length >= 2) {
-                const spark = new Sparkline(SPARKLINE_W, SPARKLINE_H);
-                spark.setData(data.closes, data.change >= 0);
-                row.add_child(spark);
+            if (data && data.closes && data.closes.length >= 2) {
+                const chartCol = new St.BoxLayout({
+                    vertical: true,
+                    y_align: Clutter.ActorAlign.CENTER,
+                    style_class: 'multiclock-chart-col',
+                });
+                const chart = new MiniChart(CHART_W, CHART_H);
+                chart.setData(data);
+                chartCol.add_child(chart);
+                const caption = this._chartCaption(data);
+                if (caption) {
+                    chartCol.add_child(new St.Label({
+                        text: caption,
+                        x_align: Clutter.ActorAlign.CENTER,
+                        style_class: 'multiclock-chart-caption',
+                    }));
+                }
+                row.add_child(chartCol);
             }
+
+            row.add_child(new St.Label({
+                text: '↗',
+                y_align: Clutter.ActorAlign.CENTER,
+                style_class: 'multiclock-menu-link',
+            }));
+
             item.add_child(row);
             this.menu.addMenuItem(item);
         }
@@ -560,6 +630,12 @@ export default class MulticlockExtension extends Extension {
                     this._stocks?.rebuildAll();
                     if (key === 'tickers' || key === 'tickers-watchlist')
                         this._stocks?.refresh();
+                }
+                else if (key === 'chart-days') {
+                    // Invalidate the chart series cache so the new range is fetched.
+                    this._stocks?._cache?.clear?.();
+                    this._stocks?.refresh();
+                    if (this._stocks?.menu?.isOpen) this._stocks?._rebuildMenu();
                 }
                 else this._indicator?.rebuildAll();
             }, this);
@@ -606,7 +682,13 @@ export default class MulticlockExtension extends Extension {
         const { box, index } = this._resolveStocksPosition(pos);
         Main.panel.addToStatusArea('multiclock-stocks', this._stocks, index, box);
         this._stocks.menu.connectObject('open-state-changed',
-            (_m, open) => { if (open) this._stocks._rebuildMenu(); }, this._stocks);
+            (_m, open) => {
+                if (!open) return;
+                this._stocks._rebuildMenu();
+                this._stocks.refresh();
+            }, this._stocks);
+        // Pre-populate the menu so PopupMenu.open() doesn't bail on isEmpty().
+        this._stocks._rebuildMenu();
     }
 
     _remountStocksIndicator() {

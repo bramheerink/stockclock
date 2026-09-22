@@ -105,6 +105,13 @@
       <summary>Stocks refresh interval (minutes)</summary>
     </key>
 
+    <key name="chart-days" type="i">
+      <default>5</default>
+      <range min="1" max="7"/>
+      <summary>Chart range in days</summary>
+      <description>Number of trailing trading days shown in the dropdown mini-chart (1–7).</description>
+    </key>
+
     <key name="stocks-position" enum="org.gnome.shell.extensions.multiclock.stocks-position">
       <default>"right"</default>
       <summary>Where to place the Stocks indicator in the top bar</summary>

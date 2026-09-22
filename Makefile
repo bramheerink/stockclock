@@ -1,6 +1,11 @@
-UUID := stockclock@gnome-shell-extension
+UUID := multiclock@gnome-shell-extension
 EXT_DIR := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 SRC := metadata.json extension.js prefs.js iata.js clock.js stocks.js tickers.js stylesheet.css
+# gnome-extensions pack ships only extension.js/prefs.js/metadata.json/stylesheet.css/schemas.
+# Everything else must be named explicitly, so derive it from SRC rather than hand-listing:
+# forgetting one silently produces a zip that crashes on import.
+EXTRA := $(filter-out metadata.json extension.js prefs.js stylesheet.css,$(SRC))
+EXTRA_FLAGS := $(addprefix --extra-source=,$(EXTRA))
 PACK := $(UUID).shell-extension.zip
 
 .PHONY: schemas install link uninstall enable disable prefs reload help
@@ -49,8 +54,9 @@ reload: install
 
 pack: schemas
 	rm -f $(PACK)
-	gnome-extensions pack . \
-	  --extra-source=iata.js \
-	  --force 2>/dev/null || \
-	zip -r $(PACK) $(SRC) schemas/*.xml
-	@echo "Built $(PACK) — upload at https://extensions.gnome.org/upload/"
+	gnome-extensions pack . $(EXTRA_FLAGS) --force
+	@echo "Built $(PACK) — verifying every SRC file made it in:"
+	@for f in $(SRC); do \
+	  unzip -l $(PACK) | grep -q " $$f$$" || { echo "MISSING FROM ZIP: $$f"; exit 1; }; \
+	done
+	@echo "All $(words $(SRC)) source files present. Upload at https://extensions.gnome.org/upload/"

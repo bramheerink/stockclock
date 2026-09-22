@@ -81,16 +81,18 @@ export default class MulticlockPrefs extends ExtensionPreferences {
         rebuild();
         rebuildStocks();
 
-        settings.connectObject(
-            'changed::pinned', rebuild,
-            'changed::watchlist', rebuild,
-            'changed::labels', rebuild,
-            'changed::tz-overrides', rebuild,
-            'changed::tickers', rebuildStocks,
-            'changed::tickers-watchlist', rebuildStocks,
-            'changed::ticker-labels', rebuildStocks,
-            window);
-        window.connectObject('close-request', () => settings.disconnectObject(window), window);
+        const ids = [
+            settings.connect('changed::pinned', rebuild),
+            settings.connect('changed::watchlist', rebuild),
+            settings.connect('changed::labels', rebuild),
+            settings.connect('changed::tz-overrides', rebuild),
+            settings.connect('changed::tickers', rebuildStocks),
+            settings.connect('changed::tickers-watchlist', rebuildStocks),
+            settings.connect('changed::ticker-labels', rebuildStocks),
+        ];
+        window.connect('close-request', () => {
+            for (const id of ids) settings.disconnect(id);
+        });
     }
 
     _rebuildZoneGroup(group, rowRefs, key, settings) {
@@ -769,6 +771,20 @@ export default class MulticlockPrefs extends ExtensionPreferences {
             settings.set_int('stocks-refresh-minutes', refreshRow.get_value());
         });
         group.add(refreshRow);
+
+        const chartDaysAdj = new Gtk.Adjustment({
+            lower: 1, upper: 7, step_increment: 1, page_increment: 1,
+            value: settings.get_int('chart-days'),
+        });
+        const chartDaysRow = new Adw.SpinRow({
+            title: 'Chart range (days)',
+            subtitle: 'How many trailing trading days the mini-chart in the dropdown shows (1–7).',
+            adjustment: chartDaysAdj,
+        });
+        chartDaysRow.connect('notify::value', () => {
+            settings.set_int('chart-days', chartDaysRow.get_value());
+        });
+        group.add(chartDaysRow);
 
         const positions = ['right', 'center-right', 'center-left', 'left', 'hidden'];
         const positionModel = new Gtk.StringList();
