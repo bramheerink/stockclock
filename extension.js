@@ -191,7 +191,7 @@ class MultiClockIndicator extends PanelMenu.Button {
             this._container.set_style('spacing: 8px;');
             for (let i = 0; i < zones.length; i++) {
                 const unit = new St.BoxLayout({
-                    vertical: false,
+                    orientation: Clutter.Orientation.HORIZONTAL,
                     y_align: Clutter.ActorAlign.CENTER,
                     reactive: true,
                     track_hover: true,
@@ -239,7 +239,7 @@ class MultiClockIndicator extends PanelMenu.Button {
         this._hoverFancy = new FancyAnalogClock(HOVER_CLOCK_SIZE);
 
         const popover = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'multiclock-hover-popover',
         });
         const title = new St.Label({
@@ -341,10 +341,10 @@ class MultiClockIndicator extends PanelMenu.Button {
 
             const item = new PopupMenu.PopupBaseMenuItem({ reactive: false });
             const box = new St.BoxLayout({
-                vertical: false, x_expand: true,
+                orientation: Clutter.Orientation.HORIZONTAL, x_expand: true,
                 style_class: 'multiclock-menu-row',
             });
-            const left = new St.BoxLayout({ vertical: true, x_expand: true });
+            const left = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true });
             left.add_child(new St.Label({
                 text: `${z.label}  ${timeStr}`,
                 style_class: 'multiclock-menu-zone',
@@ -537,10 +537,10 @@ class StocksIndicator extends PanelMenu.Button {
             item.connect('activate', () => this._openYahoo(sym));
 
             const row = new St.BoxLayout({
-                vertical: false, x_expand: true,
+                orientation: Clutter.Orientation.HORIZONTAL, x_expand: true,
                 style_class: 'multiclock-menu-row',
             });
-            const left = new St.BoxLayout({ vertical: true, x_expand: true });
+            const left = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true });
 
             const catalog = lookupTicker(sym);
             const displayName = catalog ? catalog.name : sym;
@@ -575,7 +575,7 @@ class StocksIndicator extends PanelMenu.Button {
 
             if (data && data.closes && data.closes.length >= 2) {
                 const chartCol = new St.BoxLayout({
-                    vertical: true,
+                    orientation: Clutter.Orientation.VERTICAL,
                     y_align: Clutter.ActorAlign.CENTER,
                     style_class: 'multiclock-chart-col',
                 });

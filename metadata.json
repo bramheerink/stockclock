@@ -5,7 +5,8 @@
   "name": "StockClock",
   "settings-schema": "org.gnome.shell.extensions.multiclock",
   "shell-version": [
-    "50"
+    "50",
+    "51"
   ],
   "url": "https://github.com/bramheerink/stockclock",
   "uuid": "multiclock@gnome-shell-extension",
